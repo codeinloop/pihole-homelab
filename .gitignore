@@ -1,0 +1,20 @@
+# Arquivo de configuração com senhas e dados sensíveis
+.env
+
+# Volumes Docker (gerados automaticamente em runtime)
+etc-pihole/
+etc-dnsmasq.d/
+
+# Logs
+*.log
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

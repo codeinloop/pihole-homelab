@@ -1,93 +1,258 @@
-# pihole-homelab
+# Pi-hole Homelab
 
+Bloqueio de anúncios e rastreadores em nível de DNS usando Pi-hole com Docker.
 
+---
 
-## Getting started
+## Descrição Geral
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+Este repositório demonstra a implementação de um servidor **Pi-hole** em ambiente homelab, utilizando **Docker** para bloquear anúncios, rastreadores e conteúdo indesejado diretamente na camada DNS, protegendo todos os dispositivos conectados à rede local.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+O projeto foi desenvolvido como material de referência técnica para construção de ambientes de laboratório caseiros focados em privacidade, segurança e controle de tráfego de rede. Serve como base para estudo, reprodução e customização de infraestrutura de rede doméstica.
 
-## Add your files
+---
 
-* [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## O que é Pi-hole e Por Que Usar no Homelab?
+
+**Pi-hole** é uma solução de bloqueio de anúncios e rastreadores que atua como servidor DNS local. Ao invés de bloquear conteúdo apenas no navegador (como fazem extensões), o Pi-hole intercepta as requisições DNS de **toda a rede**, impedindo que dispositivos se conectem a domínios maliciosos ou indesejados.
+
+### Vantagens no Contexto de Homelab
+
+- **Bloqueio em nível de rede:** Protege smartphones, smart TVs, IoT e qualquer dispositivo conectado à rede
+- **Visibilidade total:** Análise detalhada do tráfego DNS da rede doméstica
+- **Customização avançada:** Suporte a múltiplas listas de bloqueio e whitelist personalizadas
+- **Infraestrutura educacional:** Ferramenta ideal para aprender sobre DNS, Docker, redes e containerização
+- **Baixo consumo de recursos:** Pode rodar em hardware modesto (Raspberry Pi, VMs, servidores caseiros)
+- **Privacidade:** Reduz o rastreamento online e o vazamento de dados
+- **Performance:** Cache de DNS melhora a velocidade de navegação
+
+---
+
+## Arquitetura e Visão Geral
+
+O projeto utiliza uma arquitetura simples e eficiente baseada em containers Docker:
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/codeinloop/pihole-homelab.git
-git branch -M main
-git push -uf origin main
+[Dispositivos da Rede] → [Pi-hole Container (DNS:53)] → [DNS Upstream (Cloudflare/Google)]
+                                    ↓
+                          [Blocklists + Cache Local]
+                                    ↓
+                          [Interface Web Admin :80]
 ```
 
-## Integrate with your tools
+### Componentes Principais
 
-* [Set up project integrations](https://gitlab.com/codeinloop/pihole-homelab/-/settings/integrations)
+- **Docker Compose:** Orquestração do container Pi-hole com configurações declarativas
+- **Pi-hole Container:** Servidor DNS rodando em container isolado com Alpine Linux
+- **Volumes Persistentes:** Armazenamento de configurações, logs e dados entre reinicializações
+- **Interface Web:** Dashboard de administração acessível via navegador
+- **DNS Upstream:** Servidores DNS confiáveis para resolução de domínios legítimos (ex: 1.1.1.1, 8.8.8.8)
+- **Blocklists:** Listas atualizadas de domínios maliciosos e publicitários
 
-## Collaborate with your team
+### Fluxo de Funcionamento
 
-* [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+1. Cliente na rede faz requisição DNS (ex: `tracking-ads.example.com`)
+2. Pi-hole verifica se o domínio está nas listas de bloqueio (gravity database)
+3. **Se bloqueado:** Retorna endereço nulo (`0.0.0.0` ou `NXDOMAIN`)
+4. **Se permitido:** Encaminha para DNS upstream e retorna resposta legítima
+5. Resultado é cacheado para melhorar performance em consultas futuras
 
-## Test and Deploy
+---
 
-Use the built-in continuous integration in GitLab.
+## Pré-requisitos
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+Antes de iniciar, certifique-se de ter o seguinte ambiente preparado:
 
-***
+### Software Necessário
 
-# Editing this README
+- **Docker:** Versão 20.10 ou superior
+- **Docker Compose:** Versão 2.x ou superior (ou plugin `docker compose`)
+- **Sistema Operacional:** Linux (recomendado), Windows com WSL2, ou macOS
+- **Editor de texto:** Para ajustar configurações (vim, nano, VS Code, etc.)
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+### Conhecimentos Recomendados
 
-## Suggestions for a good README
+- Fundamentos de redes (DNS, TCP/IP, portas, DHCP)
+- Conceitos básicos de Docker e containerização
+- Linha de comando Linux/Unix
+- Noções de administração de sistemas
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+### Requisitos de Infraestrutura
 
-## Name
-Choose a self-explaining name for your project.
+- Acesso root ou privilégios administrativos no host
+- **Porta 53/UDP** disponível para DNS
+- **Porta 80/TCP** disponível para interface web (customizável)
+- Mínimo de **512MB RAM** disponível
+- Mínimo de **1GB** de espaço em disco livre
+- Conectividade com a internet para download de blocklists
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+### Requisitos de Rede
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+- IP estático ou reserva DHCP para o servidor Pi-hole (recomendado)
+- Acesso ao painel de administração do roteador (para configuração de DNS)
+- Permissões de firewall para tráfego DNS na porta 53
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+---
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+## Estrutura do Repositório
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+```
+pihole-homelab/
+├── compose.yaml            # Arquivo Docker Compose do Pi-hole
+├── .env.example           # Template de variáveis de ambiente
+├── .gitignore             # Arquivos ignorados pelo Git
+└── README.md              # Documentação (este arquivo)
+```
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+### Descrição dos Arquivos
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+- **`compose.yaml`:** Define o serviço Pi-hole, volumes, portas e configurações de rede. Usa variáveis de ambiente do arquivo `.env`
+- **`.env.example`:** Template para configuração de credenciais, timezone e personalizações. **Copie para `.env` antes de usar**
+- **`.gitignore`:** Exclui arquivos sensíveis (`.env`) e volumes Docker do controle de versão
+- **`README.md`:** Documentação completa do projeto
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+---
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+## Como Utilizar o Projeto
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+Este repositório serve como base para deploy do Pi-hole em ambientes Docker. Para **instruções detalhadas passo a passo**, incluindo configuração de rede, troubleshooting e cenários avançados, consulte o artigo completo:
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+**📖 [Bloqueio de Anúncios via DNS com Pi-hole e Docker: Guia Prático](https://codeinloop.com.br/bloqueio-de-anuncios-via-dns-com-pi-hole-e-docker-guia-pratico/)**
 
-## License
-For open source projects, say how it is licensed.
+### Resumo dos Passos
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+#### 1. Clone o Repositório
+
+```bash
+git clone https://gitlab.com/codeinloop/pihole-homelab.git
+cd pihole-homelab
+```
+
+#### 2. Configure as Variáveis de Ambiente
+
+```bash
+cp .env.example .env
+nano .env  # ou seu editor preferido
+```
+
+Ajuste os valores no arquivo `.env`:
+- **`PIHOLE_WEBPASSWORD`:** Senha da interface web administrativa (padrão: `codeinloop`) - **ALTERE ANTES DE USAR!**
+- **`TZ`:** Timezone do servidor (ex: `America/Sao_Paulo`, `America/Fortaleza`, `America/Recife`)
+- **`DNS_UPSTREAMS`:** Servidores DNS upstream (ex: Cloudflare `1.1.1.1;1.0.0.1`, Google `8.8.8.8;8.8.4.4`)
+- **`DNS_LISTENING_MODE`:** Modo de escuta DNS (`ALL`, `LOCAL`, `SINGLE`, `BIND`)
+
+#### 3. Inicie o Pi-hole
+
+```bash
+docker compose up -d
+```
+
+Aguarde o download da imagem e inicialização do container.
+
+#### 4. Verifique o Status
+
+```bash
+docker compose ps
+docker compose logs -f pihole
+```
+
+#### 5. Acesse a Interface Web
+
+```
+http://<ip-do-servidor>/admin
+```
+
+Faça login com a senha configurada no arquivo `.env` (variável `PIHOLE_WEBPASSWORD`).
+
+#### 6. Configure os Clientes
+
+
+**Configuração no Roteador:**
+- Acesse o painel do roteador
+- Configure o DNS primário no servidor DHCP para o IP do Pi-hole
+- Todos os dispositivos receberão a configuração automaticamente
+
+---
+
+## Validação do Funcionamento
+
+Após a configuração, valide se o Pi-hole está funcionando corretamente:
+
+### 1. Teste de DNS via Terminal
+
+```bash
+# Linux/macOS
+nslookup doubleclick.net <ip-do-pihole>
+
+# Deve retornar 0.0.0.0 se o domínio estiver bloqueado
+```
+
+
+### 2. Verificação de Estatísticas
+
+No dashboard do Pi-hole, você deve ver:
+- Total de queries processadas
+- Percentual de queries bloqueadas
+- Queries por cliente
+- Top domínios bloqueados
+
+
+
+---
+
+## Referências e Links Úteis
+
+### Artigo Principal
+
+- **[Bloqueio de Anúncios via DNS com Pi-hole e Docker: Guia Prático](https://codeinloop.com.br/bloqueio-de-anuncios-via-dns-com-pi-hole-e-docker-guia-pratico/)** - Tutorial completo com configurações detalhadas e troubleshooting
+
+### Documentação Oficial
+
+- **[Pi-hole Documentation](https://docs.pi-hole.net/)** - Documentação oficial completa
+- **[Pi-hole Docker Hub](https://hub.docker.com/r/pihole/pihole)** - Imagem oficial do Docker
+- **[Pi-hole Docker Documentation](https://docs.pi-hole.net/docker/)** - Guia específico para Docker
+- **[Pi-hole Docker Configuration](https://docs.pi-hole.net/docker/configuration/)** - Referência de variáveis de ambiente
+
+
+
+### Ferramentas Complementares
+
+- **[Dockge](https://github.com/louislam/dockge)** - Interface web moderna para gerenciar stacks Docker Compose
+- **[Docker Compose Documentation](https://docs.docker.com/compose/)** - Referência do Docker Compose
+- **[DNSPerf](https://www.dnsperf.com/)** - Teste de performance de servidores DNS
+- **[DNS Leak Test](https://dnsleaktest.com/)** - Verificação de vazamento de DNS
+
+---
+
+## Licença e Contribuições
+
+### Licença
+
+Este projeto é disponibilizado sob a **licença MIT**, permitindo uso, modificação e distribuição livre. Consulte o arquivo `LICENSE` para detalhes completos.
+
+O Pi-hole é um projeto open-source licenciado sob **EUPL-1.2**.
+
+### Contribuições
+
+Contribuições são bem-vindas! Sinta-se à vontade para:
+
+- Reportar bugs e problemas via issues
+- Sugerir melhorias e novas funcionalidades
+- Enviar pull requests com correções ou aprimoramentos
+- Compartilhar suas configurações e casos de uso
+
+### Como Contribuir
+
+1. Faça fork do repositório
+2. Crie uma branch para sua feature (`git checkout -b feature/melhoria`)
+3. Commit suas mudanças (`git commit -m 'Adiciona nova funcionalidade'`)
+4. Push para a branch (`git push origin feature/melhoria`)
+5. Abra um Pull Request
+
+### Agradecimentos
+
+- Equipe do **Pi-hole** pelo excelente projeto open-source
+- Comunidade Docker pela infraestrutura de containers
+- Mantenedores de blocklists públicas
+- Comunidade homelab brasileira
+
