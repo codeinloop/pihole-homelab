@@ -117,7 +117,7 @@ pihole-homelab/
 
 Este repositório serve como base para deploy do Pi-hole em ambientes Docker. Para **instruções detalhadas passo a passo**, incluindo configuração de rede, troubleshooting e cenários avançados, consulte o artigo completo:
 
-**📖 [Bloqueio de Anúncios via DNS com Pi-hole e Docker: Guia Prático](https://codeinloop.com.br/bloqueio-de-anuncios-via-dns-com-pi-hole-e-docker-guia-pratico/)**
+**[Bloqueio de Anúncios via DNS com Pi-hole e Docker: Guia Prático](https://codeinloop.com.br/bloqueio-de-anuncios-via-dns-com-pi-hole-e-docker-guia-pratico/)**
 
 ### Resumo dos Passos
 
